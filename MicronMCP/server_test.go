@@ -1,0 +1,97 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"testing"
+	"time"
+
+	"microncli/library/grpcclient"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+type recordingSender struct {
+	command string
+	payload string
+	timeout time.Duration
+}
+
+func TestExampleConfigLoads(t *testing.T) {
+	config, err := LoadConfig("config.example.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if config.GRPCAddress != "localhost:50051" || len(config.Tools) != 1 {
+		t.Fatalf("unexpected example configuration: %#v", config)
+	}
+}
+
+func (sender *recordingSender) SendMessage(command, payload string, timeout time.Duration) (*grpcclient.MessageReply, error) {
+	sender.command = command
+	sender.payload = payload
+	sender.timeout = timeout
+	return &grpcclient.MessageReply{
+		Payload: "ok",
+		Status: &grpcclient.MessageReply_Status{
+			Code:    0,
+			IsError: false,
+			Desc:    "Success",
+		},
+	}, nil
+}
+
+func TestConfiguredToolSendsCommandAndJSONPayload(t *testing.T) {
+	config := Config{
+		GRPCAddress:    "localhost:50051",
+		TimeoutSeconds: 12,
+		Tools: []ToolConfig{{
+			Name:        "echo",
+			Command:     "Echo",
+			InputSchema: json.RawMessage(`{"type":"object","properties":{"text":{"type":"string"},"counter":{"type":"integer"}},"required":["text","counter"]}`),
+		}},
+	}
+	sender := &recordingSender{}
+	server, err := NewMCPServer(config, sender)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	serverTransport, clientTransport := mcp.NewInMemoryTransports()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	serverDone := make(chan error, 1)
+	go func() {
+		serverDone <- server.Run(ctx, serverTransport)
+	}()
+
+	client := mcp.NewClient(&mcp.Implementation{Name: "test-client", Version: "1.0.0"}, nil)
+	session, err := client.Connect(ctx, clientTransport, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer session.Close()
+
+	result, err := session.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "echo",
+		Arguments: map[string]any{"text": "hello", "counter": json.Number("9007199254740993")},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.IsError {
+		t.Fatalf("tool returned error: %#v", result.Content)
+	}
+	if sender.command != "Echo" {
+		t.Fatalf("command = %q, want Echo", sender.command)
+	}
+	if sender.payload != `{"counter":9007199254740993,"text":"hello"}` {
+		t.Fatalf("payload = %q, want JSON object", sender.payload)
+	}
+	if sender.timeout != 12*time.Second {
+		t.Fatalf("timeout = %s, want 12s", sender.timeout)
+	}
+
+	cancel()
+	<-serverDone
+}

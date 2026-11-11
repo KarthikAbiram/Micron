@@ -1,0 +1,22 @@
+{
+  "grpcAddress": "localhost:50051",
+  "timeoutSeconds": 30,
+  "tools": [
+    {
+      "name": "ping_service",
+      "description": "Send a Ping command to the Micron service.",
+      "command": "Ping",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "caller": {
+            "type": "string",
+            "description": "Identifier of the caller."
+          }
+        },
+        "required": ["caller"],
+        "additionalProperties": false
+      }
+    }
+  ]
+}
