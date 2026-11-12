@@ -22,8 +22,18 @@ func TestExampleConfigLoads(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if config.GRPCAddress != "localhost:50051" || len(config.Tools) != 1 {
+	if config.GRPCAddress != "localhost:50051" || len(config.Tools) != 3 {
 		t.Fatalf("unexpected example configuration: %#v", config)
+	}
+	wantCommands := []string{
+		"Add",
+		"Multiply",
+		"SuperFunction",
+	}
+	for i, want := range wantCommands {
+		if config.Tools[i].Command != want {
+			t.Errorf("tools[%d].command = %q, want %q", i, config.Tools[i].Command, want)
+		}
 	}
 }
 

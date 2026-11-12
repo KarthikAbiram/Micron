@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "micronmcp": {
+      "type": "stdio",
+      "command": "Builds/MicronCLI/EXE/bin/micronmcp.exe",
+      "args": [
+        "-config",
+        "MicronMCP/config.example.json"
+      ],
+      "tools": ["*"]
+    }
+  }
+}

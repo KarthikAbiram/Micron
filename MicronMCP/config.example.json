@@ -3,18 +3,75 @@
   "timeoutSeconds": 30,
   "tools": [
     {
-      "name": "ping_service",
-      "description": "Send a Ping command to the Micron service.",
-      "command": "Ping",
+      "name": "add",
+      "description": "Run Add with two numeric inputs.",
+      "command": "Add",
       "inputSchema": {
         "type": "object",
         "properties": {
-          "caller": {
-            "type": "string",
-            "description": "Identifier of the caller."
+          "Numeric1": {
+            "type": "number"
+          },
+          "Numeric2": {
+            "type": "number"
           }
         },
-        "required": ["caller"],
+        "required": ["Numeric1", "Numeric2"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "multiply",
+      "description": "Run Multiply with two numeric inputs.",
+      "command": "Multiply",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "Numeric1": {
+            "type": "number"
+          },
+          "Numeric2": {
+            "type": "number"
+          }
+        },
+        "required": ["Numeric1", "Numeric2"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "superfunction",
+      "description": "Run SuperFunction with a numeric input and a complex cluster.",
+      "command": "SuperFunction",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "Numeric1": {
+            "type": "number"
+          },
+          "MyCluster": {
+            "type": "object",
+            "properties": {
+              "Numeric2": {
+                "type": "number"
+              },
+              "MyNumArray": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "Boolean": {
+                "type": "boolean"
+              },
+              "MyString": {
+                "type": "string"
+              }
+            },
+            "required": ["Numeric2", "MyNumArray", "Boolean", "MyString"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["Numeric1", "MyCluster"],
         "additionalProperties": false
       }
     }

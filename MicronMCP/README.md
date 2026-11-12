@@ -18,4 +18,22 @@ go run . -config config.json
 
 The server uses MCP stdio transport, so configure it as a stdio MCP server in your MCP client. Keep standard output reserved for MCP messages; diagnostics are written to standard error.
 
+## Build Windows Executable
+
+From the repository root, build the server as a Windows `.exe`:
+
+```makefile
+make -C MicronMCP build
+```
+
+This writes `micronmcp.exe` to `Builds/MicronCLI/EXE/bin`.
+
+The executable uses the same configuration argument as `go run`:
+
+```powershell
+..\Builds\MicronCLI\EXE\bin\micronmcp.exe -config config.json
+```
+
+Run the command from the `MicronMCP` directory. To configure it in an MCP client, use the executable path as the stdio command and `-config config.json` as its arguments. Set the working directory to this directory, or provide an absolute path to the config file.
+
 The module uses the existing gRPC client package from `../MicronCLI/Source/library/grpcclient`, matching this repository's directory layout.
