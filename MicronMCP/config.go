@@ -18,7 +18,35 @@ type ToolConfig struct {
 	Name        string          `json:"name"`
 	Description string          `json:"description"`
 	Command     string          `json:"command"`
+	InputType   string          `json:"inputType,omitempty"`
 	InputSchema json.RawMessage `json:"inputSchema"`
+}
+
+func (tool ToolConfig) stringInputField() (string, error) {
+	var schema struct {
+		Properties map[string]struct {
+			Type string `json:"type"`
+		} `json:"properties"`
+		Required []string `json:"required"`
+	}
+	if err := json.Unmarshal(tool.InputSchema, &schema); err != nil {
+		return "", err
+	}
+	if len(schema.Properties) != 1 {
+		return "", fmt.Errorf("string input schema must define exactly one string property")
+	}
+	for name, property := range schema.Properties {
+		if property.Type != "string" {
+			return "", fmt.Errorf("string input property %q must have type \"string\"", name)
+		}
+		for _, required := range schema.Required {
+			if required == name {
+				return name, nil
+			}
+		}
+		return "", fmt.Errorf("string input property %q must be required", name)
+	}
+	return "", fmt.Errorf("string input schema must define exactly one string property")
 }
 
 func LoadConfig(path string) (Config, error) {
@@ -66,6 +94,9 @@ func (config *Config) Validate() error {
 		if strings.TrimSpace(tool.Command) == "" {
 			return fmt.Errorf("tools[%d].command must be set", i)
 		}
+		if tool.InputType != "" && tool.InputType != "object" && tool.InputType != "string" {
+			return fmt.Errorf("tools[%d].inputType must be \"object\" or \"string\"", i)
+		}
 		if len(tool.InputSchema) == 0 {
 			return fmt.Errorf("tools[%d].inputSchema must be a JSON Schema object", i)
 		}
@@ -75,6 +106,11 @@ func (config *Config) Validate() error {
 		}
 		if err := json.Unmarshal(tool.InputSchema, &schema); err != nil || schema.Type != "object" {
 			return fmt.Errorf("tools[%d].inputSchema must have type \"object\"", i)
+		}
+		if tool.InputType == "string" {
+			if _, err := tool.stringInputField(); err != nil {
+				return fmt.Errorf("tools[%d].inputSchema: %w", i, err)
+			}
 		}
 	}
 	return nil

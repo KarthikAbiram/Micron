@@ -4,7 +4,22 @@ MicronMCP exposes configured Micron gRPC commands as MCP tools over stdio. Each 
 
 ## Configure
 
-Copy `config.example.json` to `config.json` and configure the tools. Each tool needs a unique `name`, a gRPC `command`, and an `inputSchema` JSON Schema whose top-level type is `object`. The properties in that schema define the JSON payload accepted by the tool. A tool call with arguments such as `{"caller":"assistant"}` sends that exact object as JSON text in the gRPC payload. The `timeoutSeconds` config value controls individual gRPC tool calls.
+Copy `config.example.json` to `config.json` and configure the tools. Each tool needs a unique `name`, a gRPC `command`, and an `inputSchema` JSON Schema whose top-level type is `object`. By default, the tool sends the full argument object as JSON and returns a JSON-formatted reply. The `timeoutSeconds` config value controls individual gRPC tool calls.
+
+To send a string as the gRPC payload and return the reply payload as plain text, set `"inputType": "string"` and provide an object schema with exactly one required string property. MCP tool arguments must have an object schema, so callers provide that property in an object:
+
+```json
+{
+  "inputType": "string",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "text": { "type": "string" }
+    },
+    "required": ["text"]
+  }
+}
+```
 
 Pass `-network` and `-service-id` to select the Micron service. MicronMCP queries micronCLI for its gRPC connection address and retries every 100 ms until it is available. The `-timeout` flag sets the maximum discovery wait and defaults to `30s`. The default configuration path is `config.json`.
 
