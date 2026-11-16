@@ -5,7 +5,9 @@ import (
 	"flag"
 	"log"
 	"os"
+	"time"
 
+	"microncli/library"
 	"microncli/library/grpcclient"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -13,20 +15,27 @@ import (
 
 func main() {
 	configPath := flag.String("config", "config.json", "Path to the MCP tool configuration JSON file")
-	grpcAddress := flag.String("grpc-address", "", "Override the gRPC address in the configuration file")
+	network := flag.String("network", "", "Micron network containing the service")
+	serviceID := flag.String("service-id", "", "Micron service ID to connect to")
+	timeout := flag.Duration("timeout", 30*time.Second, "Maximum time to wait for the service connection address")
 	flag.Parse()
 
 	config, err := LoadConfig(*configPath)
 	if err != nil {
 		log.Fatal(err)
 	}
-	if *grpcAddress != "" {
-		config.GRPCAddress = *grpcAddress
+
+	grpcAddress, err := waitForGRPCAddress(*network, *serviceID, *timeout, func(network, serviceID string) (string, error) {
+		connection, err := library.QueryService(network, serviceID)
+		return connection.ConnectionString, err
+	})
+	if err != nil {
+		log.Fatal(err)
 	}
 
-	client, err := grpcclient.New(config.GRPCAddress)
+	client, err := grpcclient.New(grpcAddress)
 	if err != nil {
-		log.Fatalf("connect to Micron gRPC service at %q: %v", config.GRPCAddress, err)
+		log.Fatalf("connect to Micron gRPC service at %q: %v", grpcAddress, err)
 	}
 	defer client.Close()
 

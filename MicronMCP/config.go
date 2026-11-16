@@ -10,7 +10,6 @@ import (
 )
 
 type Config struct {
-	GRPCAddress    string       `json:"grpcAddress"`
 	TimeoutSeconds int          `json:"timeoutSeconds"`
 	Tools          []ToolConfig `json:"tools"`
 }
@@ -45,9 +44,6 @@ func LoadConfig(path string) (Config, error) {
 }
 
 func (config *Config) Validate() error {
-	if strings.TrimSpace(config.GRPCAddress) == "" {
-		return fmt.Errorf("grpcAddress must be set")
-	}
 	if config.TimeoutSeconds < 0 {
 		return fmt.Errorf("timeoutSeconds cannot be negative")
 	}

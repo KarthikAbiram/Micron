@@ -1,5 +1,4 @@
 {
-  "grpcAddress": "localhost:50051",
   "timeoutSeconds": 30,
   "tools": [
     {

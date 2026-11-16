@@ -22,7 +22,7 @@ func TestExampleConfigLoads(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if config.GRPCAddress != "localhost:50051" || len(config.Tools) != 3 {
+	if config.TimeoutSeconds != 30 || len(config.Tools) != 3 {
 		t.Fatalf("unexpected example configuration: %#v", config)
 	}
 	wantCommands := []string{
@@ -53,7 +53,6 @@ func (sender *recordingSender) SendMessage(command, payload string, timeout time
 
 func TestConfiguredToolSendsCommandAndJSONPayload(t *testing.T) {
 	config := Config{
-		GRPCAddress:    "localhost:50051",
 		TimeoutSeconds: 12,
 		Tools: []ToolConfig{{
 			Name:        "echo",
